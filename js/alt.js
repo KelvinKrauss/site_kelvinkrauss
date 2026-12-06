@@ -560,8 +560,9 @@
 /* ── The capybara's life in the black bar ──
    1. When the page opens she walks in (facing left, 45 px per second, at most 360 px; on wide bars she fades in
       on the way) and stops next to the clock, where she blinks and flicks her ear now and then.
-   2. Every 7–15 s a grass tuft grows somewhere to her right (never over the text). She turns to it, walks over,
-      lowers her head and chews while the grass shrinks bite by bite. Then she stays where she is.
+   2. A little patch of 2–3 grass tufts grows to her right (never over the text). She walks to the nearest one,
+      lowers her head and chews while the grass shrinks bite by bite, then goes on to the next. When the patch
+      is gone she stays where she is, and 5–10 s later a new one grows.
    Skipped with "reduce motion". ── */
 (function capyLife() {
   const w = document.getElementById('capy'), bar = document.querySelector('.bar');
@@ -579,29 +580,48 @@
     anim.onfinish = () => { w.classList.remove('walking'); done(); };
   }
   const later = ms => setTimeout(grass, ms);
+  // tufts are kept apart by more than her length, so after she eats one the others are never under her
+  const GAP = Wd + GW + 10;
   function grass() {
     const r = room();
     if (r < 60 || document.hidden) return later(5000);
-    let t; do { t = 8 + Math.random() * (r - 8); } while (Math.abs(t - pos) < 45);   // where she will stand to eat
-    const d = t > pos ? 1 : -1;
-    const g = document.createElement('span');
-    g.className = 'grass'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = GRASS;
-    // her mouth is at her right edge when she faces right, at her left edge when she faces left
-    g.style.left = (w.offsetLeft + (d > 0 ? t + Wd - 3 : t - GW + 3)) + 'px';
-    g.style.top = (w.offsetTop + w.offsetHeight - GH) + 'px';
-    w.parentElement.appendChild(g);
-    setTimeout(() => {                                 // she notices it after it has grown
-      move([{ transform: pose(pos, d) }, { transform: pose(t, d) }], Math.abs(t - pos) / SPEED * 1000, () => {
+    // gx: where a tuft's left edge sits, in the same "right of her resting place" px as pos
+    const want = 2 + Math.floor(Math.random() * 2), spots = [];
+    for (let i = 0; i < 60 && spots.length < want; i++) {
+      const gx = Math.random() * (r + Wd - 3);
+      if (gx > pos - GW - 6 && gx < pos + Wd + 6) continue;                // not under or right next to her
+      if (spots.some(s => Math.abs(s - gx) < GAP)) continue;
+      spots.push(gx);
+    }
+    if (!spots.length) return later(4000);
+    const tufts = spots.map((gx, i) => {
+      const g = document.createElement('span');
+      g.className = 'grass'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = GRASS;
+      g.style.left = (w.offsetLeft + gx) + 'px';
+      g.style.top = (w.offsetTop + w.offsetHeight - GH) + 'px';
+      g.style.animationDelay = (i * .5) + 's';                            // they come up one after another
+      w.parentElement.appendChild(g);
+      return { g, gx };
+    });
+    setTimeout(eatNext, 1600 + (tufts.length - 1) * 500);                // she notices them once they have grown
+    function eatNext() {
+      if (!tufts.length) return later(5000 + Math.random() * 5000);
+      // her mouth is at her right edge when she faces right, at her left edge when she faces left
+      const stand = ({ gx }) => gx - Wd + 3 >= pos ? { t: gx - Wd + 3, d: 1 } : { t: gx + GW - 3, d: -1 };
+      tufts.sort((a, b) => Math.abs(stand(a).t - pos) - Math.abs(stand(b).t - pos));
+      const tuft = tufts.shift(), { t, d } = stand(tuft);
+      move([{ transform: pose(pos, d) }, { transform: pose(t, d) }], Math.max(Math.abs(t - pos) / SPEED * 1000, 1), () => {
         pos = t;
-        w.classList.add('eating'); g.classList.add('eaten');
-        setTimeout(() => { g.remove(); w.classList.remove('eating'); later(7000 + Math.random() * 8000); }, 2600);
+        tuft.g.style.animationDelay = '0s';
+        w.classList.add('eating'); tuft.g.classList.add('eaten');
+        setTimeout(() => { tuft.g.remove(); w.classList.remove('eating'); setTimeout(eatNext, 700); }, 2600);
       });
-    }, 1600);
+    }
   }
   const enter = Math.min(bar.getBoundingClientRect().right - restLeft() + 10, 360), fade = enter === 360;
   if (enter < 40) return;
   move([{ transform: pose(enter, -1), opacity: fade ? 0 : 1 }, { opacity: 1, offset: fade ? .2 : 0 }, { transform: pose(0, -1), opacity: 1 }],
-    enter / SPEED * 1000, () => later(4000 + Math.random() * 4000));
+    enter / SPEED * 1000, () => later(2000 + Math.random() * 2000));
 })();
 
 /* ── "Why a capybara?": a small note on hover (mouse), tap (phone) or Enter, on the walking and the swimming one ── */
