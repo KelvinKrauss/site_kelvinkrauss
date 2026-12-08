@@ -351,6 +351,10 @@ a.crow:hover .arrow { transform: translate(3px, -3px); }
 
 /* ── Mosaic of small tiles down the left margin (built by js/alt.js; only where there is margin) ── */
 #mosaic { position: absolute; top: 0; left: 0; z-index: 0; display: grid; pointer-events: none; overflow: hidden; }
+/* the orange ball on the column's edge, beside the name (js/alt.js, mosaic): behind the text, over the column */
+#mosaic-ball { position: absolute; left: 48px; z-index: 1;   /* over the column; the page (z-index 1, later in the page) stays on top */
+  width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: #ff6a00; pointer-events: none; }
+#mosaic-ball[hidden] { display: none; }
 #mosaic .mt { position: relative; overflow: hidden; display: grid; place-items: center; font: 800 calc(var(--ts) * .78)/1 var(--mono); }
 #mosaic .empty { background: none; }
 #mosaic .dots { background-image: radial-gradient(var(--fg) 22%, transparent 24%); background-size: 50% 50%; background-position: center; }
@@ -556,7 +560,7 @@ body.mosaic-pad { padding-left: var(--pad, 0px); }
 .swim .water { position: absolute; left: 0; bottom: 0; }
 @keyframes capy-bob { 50% { transform: translateY(1px); } }
 /* "why a capybara?": hover, tap or Enter shows a small note, styled like Google's classic tooltips */
-.capy-hit { cursor: help; }
+.capy-hit { cursor: pointer; }
 .capy-hit:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 .capy-tip { position: absolute; z-index: 60; max-width: min(240px, calc(100vw - 32px)); padding: 6px 8px; border-radius: 4px;
   background: rgba(60, 64, 67, .92); color: #fff; font: 400 12px/1.4 Roboto, Arial, sans-serif; letter-spacing: .2px;
@@ -578,3 +582,55 @@ body.mosaic-pad { padding-left: var(--pad, 0px); }
 
 /* the menu doesn't fit the résumé cell on medium screens (the résumé is also in the buttons under the name) */
 @media (max-width: 1320px) { .nav-cv { display: none; } }
+
+/* ── Capivara do Itajaí: the game that opens from the capybara (js/capy-game.js) ── */
+.game { width: min(760px, calc(100vw - 24px)); max-width: none; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); color: var(--ink); overflow: hidden; }
+.game::backdrop { background: rgba(11, 15, 12, .55); }
+.game-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--line); }
+.game-head strong { font: 700 1.05rem var(--display); }
+.game-score { margin-left: auto; font: 400 .85rem var(--mono); color: var(--muted); white-space: nowrap; }
+.game-score b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.game-x { width: 44px; height: 44px; border: 0; border-radius: var(--rb); background: none; cursor: pointer; font-size: 1.1rem; }
+.game-x:hover { background: var(--bg); }
+.game-stage { position: relative; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.game-stage:focus { outline: none; }
+.game-stage canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.game-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px;
+  background: rgba(238, 241, 239, .72); text-align: center; font: 500 clamp(.85rem, 2.2vw, 1rem)/1.5 var(--display); }
+.game-msg[hidden] { display: none; }
+@media (max-width: 520px) { .game-score { font-size: .75rem; } .game-head strong { font-size: .95rem; } }
+
+/* ══ Menu v3: a dark pill floating at the bottom of the screen (instead of the row of cells under the black bar) ══
+   Same links, buttons and UFO; on arrival a wave of the mosaic's tiles crosses it once (js/alt.js, navWave).
+   Phones keep only KK, EN and the quote button, as before. */
+.dock { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 35; transform: translateX(-50%); max-width: calc(100vw - 24px); }
+.nav { position: relative; top: auto; height: auto; align-items: center; gap: 2px; padding: 6px; border: 0; border-radius: 999px;
+  background: #0b0f0c; color: #e5ece7; box-shadow: 0 14px 34px rgba(11, 15, 12, .32); white-space: nowrap; transition: box-shadow .4s; }
+.nav > * { align-items: center; height: 44px; min-width: 0; padding: 0 15px; border: 0 !important; border-radius: 999px; font: 500 .95rem var(--display); color: inherit; }
+.nav > .nav-mark { gap: 3px; color: #fff; font: 900 1.2rem/1 var(--display); font-stretch: 125%; }
+.nav > .nav-mark i { width: 7px; height: 7px; margin-top: -10px; background: #2dd4bf; }
+.nav > .nav-cell:hover, .nav > .nav-mark:hover { background: rgba(255, 255, 255, .1); }
+.nav > .nav-cell.on { color: #5eead4; }
+.nav > .nav-fill, .nav > .nav-cv { display: none; }      /* the résumé is in the buttons under the name */
+.nav > .nav-go { margin-left: 6px; gap: 8px; color: #fff; font-weight: 600; }
+.nav :focus-visible { outline-color: #2dd4bf; }
+/* the UFO rides the top edge of the pill now, pulling its teal line along it */
+.nav > .nav-dot { top: -9px; bottom: auto; }
+.nav > .nav-trace { top: -1px; bottom: auto; height: 2px; border-radius: 0; background: #2dd4bf; }
+.nav-wave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* nothing sits under a top menu anymore; the last links of the page stay clear of the pill */
+html { scroll-padding-top: 24px; scroll-padding-bottom: 96px; }
+.sec > .sec-head { top: 16px; }
+.foot { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 1100px) { .ai-bubble { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 860px) { .nav > * { padding: 0 14px; } }
+/* the language: a small outlined button at the right end of the black bar, apart from the menu */
+.bar-lang { margin-left: auto; min-height: 30px; padding: 0 12px; border: 1px solid #3a443e; border-radius: var(--rt); background: none; color: #e5ece7; cursor: pointer; font: 500 .82rem var(--mono); }
+.bar-lang:hover { border-color: #2dd4bf; color: #2dd4bf; }
+.bar-lang:focus-visible { outline-color: #2dd4bf; }
+/* the top bar in the dark green of the Atlantic forest (no longer black, which recalled githubuniverse.com), yellow clock */
+.bar { background: #1d3326; color: #eef4ee; }
+.bar-clock { color: #a9c2ae; }
+#clock { color: #ffd84a; }
+.bar-lang { border-color: #3b5444; color: #eef4ee; }
+.bar-lang:hover, .bar-lang:focus-visible { border-color: #ffd84a; color: #ffd84a; outline-color: #ffd84a; }

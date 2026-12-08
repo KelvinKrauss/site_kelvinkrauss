@@ -70,7 +70,7 @@
       el.setAttribute(attr, lang === 'en' ? el.dataset[en] : el.dataset[pt]);
     }));
     const btn = $('#lang-btn');
-    btn.textContent = lang === 'en' ? 'PT' : 'EN';
+    btn.textContent = lang === 'en' ? 'Português' : 'English';
     btn.setAttribute('aria-label', lang === 'en' ? 'Ler em português' : 'Read in English');
     if (!history.length) resetChat();
   }
@@ -296,28 +296,34 @@
   });
 
   /* ── Mosaic of small tiles down the left margin ──
-     Medium tiles (48 px), almost full, thinning toward the content; the same pattern every visit (fixed seed).
-     Where the margin is too thin it takes one column and pushes the page a little; on phones it's off. */
+     One column of medium tiles (48 px) at the left edge, almost full; the same pattern every visit (fixed seed).
+     The page always sits beside it (pushed right by the column), so the black bar starts after it; on phones it's off. */
+  // the tiles of the mosaic (and of the wave that crosses the menu): colors, the two colors drawn on each, shapes
+  // the same colors as the squares that follow the mouse, plus the theme teal
+  const COLORS = ['#9b5cff', '#ff2e74', '#ff6a00', '#4b3bff', '#1fd65f', '#ffc400', '#0f766e'];
+  const FG = { '#9b5cff': ['#4b3bff', '#ffc400'], '#ff2e74': ['#ffc400', '#4b3bff'], '#ff6a00': ['#4b3bff', '#ffc400'], '#4b3bff': ['#9b5cff', '#1fd65f'],
+    '#1fd65f': ['#0f766e', '#4b3bff'], '#ffc400': ['#ff6a00', '#ff2e74'], '#0f766e': ['#1fd65f', '#ffc400'] };
+  const KINDS = ['solid', 'solid', 'dots', 'cross', 'quarter', 'quarter', 'half', 'glyph'];
+  const GLYPHS = ['{', '}', '>', '<', '/', '=', '+', '*'];
   (function mosaic() {
     const box = document.createElement('div'); box.id = 'mosaic'; box.setAttribute('aria-hidden', 'true');
     document.body.prepend(box);
+    // an orange ball on the column's right edge, at the height of the name: half on the column, half on the page
+    // (it touches the name only when the page sits close to the column: small screens or zoomed in)
+    const ball = document.createElement('div'); ball.id = 'mosaic-ball'; ball.setAttribute('aria-hidden', 'true');
+    document.body.prepend(ball);
+    const name = document.querySelector('.h-name span');
     const SIZE = 48, FILL = .95;
-    // the same colors as the squares that follow the mouse, plus the theme teal
-    const COLORS = ['#9b5cff', '#ff2e74', '#ff6a00', '#4b3bff', '#1fd65f', '#ffc400', '#0f766e'];
-    const FG = { '#9b5cff': ['#4b3bff', '#ffc400'], '#ff2e74': ['#ffc400', '#4b3bff'], '#ff6a00': ['#4b3bff', '#ffc400'], '#4b3bff': ['#9b5cff', '#1fd65f'],
-      '#1fd65f': ['#0f766e', '#4b3bff'], '#ffc400': ['#ff6a00', '#ff2e74'], '#0f766e': ['#1fd65f', '#ffc400'] };
-    const KINDS = ['solid', 'solid', 'dots', 'cross', 'quarter', 'quarter', 'half', 'glyph'];
-    const GLYPHS = ['{', '}', '>', '<', '/', '=', '+', '*'];
     let lastKey = '';
     function build() {
       let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       document.body.classList.remove('mosaic-pad'); document.body.style.removeProperty('--pad');
-      if (innerWidth < 860) { box.innerHTML = ''; box.style.width = '0'; lastKey = ''; return; }
-      const hero = document.querySelector('.hero');
-      let room = hero.getBoundingClientRect().left + scrollX - 12;
-      if (room < SIZE) { document.body.classList.add('mosaic-pad'); document.body.style.setProperty('--pad', (SIZE + 12) + 'px'); room = SIZE; }
+      if (innerWidth < 860) { box.innerHTML = ''; box.style.width = '0'; lastKey = ''; ball.hidden = true; return; }
+      // the page (black bar included) always starts beside the column, which runs from the very top
+      document.body.classList.add('mosaic-pad'); document.body.style.setProperty('--pad', (SIZE + 12) + 'px');
       const H = Math.floor($('.foot').getBoundingClientRect().top + scrollY);
-      const cols = Math.max(1, Math.floor(room / SIZE)), rows = Math.ceil(H / SIZE);
+      const cols = 1, rows = Math.ceil(H / SIZE);            // always one column, however wide the margin
+      if (name) { const r = name.getBoundingClientRect(); ball.style.top = (r.top + scrollY + r.height / 2) + 'px'; ball.hidden = false; }
       const key = cols + 'x' + H; if (key === lastKey) return; lastKey = key;
       Object.assign(box.style, { width: cols * SIZE + 'px', height: H + 'px', gridTemplateColumns: 'repeat(' + cols + ', ' + SIZE + 'px)', gridAutoRows: SIZE + 'px' });
       box.style.setProperty('--ts', SIZE + 'px');
@@ -338,6 +344,68 @@
     addEventListener('resize', later);
     if ('ResizeObserver' in window) new ResizeObserver(later).observe(document.body); // the page grew (images, tabs, chat)
     build();
+  })();
+
+  /* ── The menu arrives on a wave ──
+     When the page opens, a wave of the mosaic's tiles (the same colors and shapes, drawn on a canvas) crosses the
+     menu from left to right in 1.75 s and leaves it behind: the menu is uncovered one tile column at a time, right
+     where the wave has passed. Precise on purpose: 4 rows of tiles exactly as tall as the menu, the grid starting at
+     its left edge, every tile at full size, and all of it clipped to the menu's rounded shape, so no tile ever lands
+     outside it. The menu's size is read on every frame (a late font or a resized window can't leave the tiles off).
+     Once, on arrival; off with "reduce motion"; if the tab opens in the background it waits until you look. */
+  (function navWave() {
+    const dock = $('#dock'), nav = $('.nav'), cv = dock && dock.querySelector('.nav-wave');
+    if (!cv || !cv.getContext) return;
+    if (calm.matches) { cv.remove(); return; }
+    const g = cv.getContext('2d'), DUR = 1.75, ROWS = 4;
+    const clamp = x => Math.max(0, Math.min(1, x)), ease = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+    const hash = (a, b, k) => { let h = (a * 374761393 + b * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const tileAt = (c, r) => { const bg = COLORS[(hash(c, r, 1) * COLORS.length) | 0];
+      return { bg, fg: FG[bg][0], fg2: FG[bg][1], kind: KINDS[(hash(c, r, 2) * KINDS.length) | 0], rot: 1 + ((hash(c, r, 3) * 4) | 0), glyph: GLYPHS[(hash(c, r, 4) * GLYPHS.length) | 0] }; };
+    // one tile of side s with its top left corner at (x, y), drawn like the mosaic's CSS tiles
+    function tile(x, y, s, t) {
+      const h = s / 2;
+      g.save(); g.translate(x + h, y + h); g.beginPath(); g.rect(-h, -h, s, s); g.clip();
+      g.fillStyle = t.bg; g.fillRect(-h, -h, s, s); g.fillStyle = t.fg;
+      if (t.kind === 'dots') for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.arc(dx * s / 4, dy * s / 4, s * .11, 0, 7); g.fill(); }
+      else if (t.kind === 'cross') { const q = s * .26; for (const [a, b] of [[.37, .11], [.11, .37], [.63, .37], [.37, .63]]) g.fillRect(-h + a * s, -h + b * s, q, q); g.fillStyle = t.fg2; g.fillRect(-h + .37 * s, -h + .37 * s, q, q); }
+      else if (t.kind === 'quarter') { const [cx, cy] = [[-h, -h], [h, -h], [h, h], [-h, h]][t.rot - 1]; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, s, 0, 7); g.fill(); }
+      else if (t.kind === 'half') { g.beginPath(); if (t.rot % 2) { g.moveTo(-h, -h); g.lineTo(h, -h); g.lineTo(-h, h); } else { g.moveTo(h, -h); g.lineTo(h, h); g.lineTo(-h, h); } g.fill(); }
+      else if (t.kind === 'glyph') { g.font = '800 ' + (s * .78) + 'px "Geist Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.glyph, 0, s * .04); }
+      g.restore();
+    }
+    // hidden until the wave starts
+    const hide = w => { nav.style.clipPath = 'inset(-40px ' + w + 'px -60px -60px)'; nav.style.boxShadow = 'none'; };
+    hide(9999);
+    let start = 0, cw = 0, ch = 0, done = false;
+    // the menu in full (its shadow fades in by CSS). Also the safety net: if frames never run (a browser that
+    // throttles them, an error) the menu shows anyway a little after the wave should have ended.
+    function finish() { done = true; nav.style.clipPath = ''; nav.style.boxShadow = ''; cv.remove(); }
+    function frame(now) {
+      if (done) return;
+      if (!start) start = now;
+      const t = (now - start) / 1000, w = nav.offsetWidth, h = nav.offsetHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (cw !== w * dpr || ch !== h * dpr) { cw = cv.width = w * dpr; ch = cv.height = h * dpr; }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      if (t >= DUR || done) return finish();
+      const z = h / ROWS, cols = Math.ceil(w / z);
+      const F = -3 * z + (w + 6 * z) * ease(clamp(t / DUR)), fc = Math.floor(F / z), back = fc - 2;  // F: the crest
+      hide(Math.max(0, w - Math.max(0, back) * z));          // the menu shows left of the columns the wave still covers
+      g.save(); g.beginPath(); g.roundRect(0, 0, w, h, h / 2); g.clip();
+      for (let c = Math.max(0, back); c < cols; c++) {
+        // full height at the crest and behind it, then down the front in whole tiles
+        const n = c <= fc ? ROWS : Math.round(ROWS * Math.exp(-(((c * z + z / 2 - F) / (z * 2.2)) ** 2)));
+        for (let r = 0; r < n; r++) tile(c * z, h - (r + 1) * z, z, tileAt(c, r));
+      }
+      g.restore();
+      requestAnimationFrame(frame);
+    }
+    // the menu's size depends on the fonts: start once they are in (or after 1.2 s at most)
+    let go = false;
+    const begin = () => { if (!go) { go = true; requestAnimationFrame(frame); } };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(begin);
+    setTimeout(begin, 1200);
+    setTimeout(() => { if (!done) finish(); }, 1200 + DUR * 1000 + 3000);
   })();
 
   /* ── Copy e-mail ── */
@@ -572,7 +640,10 @@
   let anim = null, pos = 0;                           // pos: how far right of her resting place she is, in px
   const pose = (p, d) => 'translateX(' + p + 'px) scaleX(' + d + ')';
   const restLeft = () => w.getBoundingClientRect().left - pos;
-  const room = () => Math.min(380, bar.getBoundingClientRect().right - restLeft() - Wd - 16);
+  // her space ends at the language button, at the right end of the bar (the whole bar if it isn't there)
+  const langBtn = document.getElementById('lang-btn');
+  const barEnd = () => bar.contains(langBtn) ? langBtn.getBoundingClientRect().left - 8 : bar.getBoundingClientRect().right;
+  const room = () => Math.min(380, barEnd() - restLeft() - Wd - 16);
   function move(keys, ms, done) {
     if (anim) { anim.commitStyles(); anim.cancel(); }
     w.classList.add('walking');
@@ -618,7 +689,7 @@
       });
     }
   }
-  const enter = Math.min(bar.getBoundingClientRect().right - restLeft() + 10, 360), fade = enter === 360;
+  const enter = Math.min(barEnd() - restLeft() + 10, 360), fade = enter === 360;
   if (enter < 40) return;
   move([{ transform: pose(enter, -1), opacity: fade ? 0 : 1 }, { opacity: 1, offset: fade ? .2 : 0 }, { transform: pose(0, -1), opacity: 1 }],
     enter / SPEED * 1000, () => later(2000 + Math.random() * 2000));
@@ -644,10 +715,22 @@
     // hover only for a real mouse: on a phone a tap also fires "enter", which would open and then close the note
     el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(el); });
     el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
-    el.addEventListener('click', e => { e.stopPropagation(); if (tipFor === el && !matchMedia('(hover: hover)').matches) hide(); else show(el); });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tipFor === el ? hide() : show(el); } });
+    // a click, tap or Enter opens the capybara game (js/capy-game.js, loaded the first time)
+    el.addEventListener('click', e => { e.stopPropagation(); hide(); openGame(); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hide(); openGame(); } });
     el.addEventListener('blur', hide);
   });
   document.addEventListener('click', hide);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  let loading = false;
+  function openGame() {
+    if (window.capyGame) return window.capyGame.open();
+    if (loading) return;
+    loading = true;
+    const s = document.createElement('script');
+    s.src = 'js/capy-game.js';
+    s.onload = () => window.capyGame.open();
+    s.onerror = () => { loading = false; };
+    document.head.appendChild(s);
+  }
 })();
