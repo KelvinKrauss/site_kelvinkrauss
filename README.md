@@ -1,39 +1,50 @@
 # kelvinkrauss.me
 
-My portfolio: who I am, the projects I've built and how to reach me, in Portuguese and English.
-*Meu portfólio: quem eu sou, os projetos que fiz e como falar comigo, em português e inglês.*
+My portfolio: who I am, the sites I build and how to reach me, in Portuguese and English.
+*Meu portfólio: quem eu sou, os sites que eu faço e como falar comigo, em português e inglês.*
 
-**Live:** [kelvinkrauss.me](https://kelvinkrauss.me/)
+**Live:** [kelvinkrauss.me](https://www.kelvinkrauss.me/)
 
-![The portfolio's first screen: name, short bio, AI question box and the "Now" card](docs/screenshot.jpg)
+![The portfolio's first screen: the tile mosaic on the left, the green top bar with the clock and the capybara, the intro box and the floating menu at the bottom](docs/screenshot.jpg)
 
 ## What's inside
 
-- **AI assistant.** Visitors can ask questions about my experience. The question box grows into a floating chat window that can be dragged and resized, and turns into a small bubble when you scroll away from it. Answers come from the Gemini API through a Vercel serverless function (`api/chat.js`) and are streamed, so the text appears while it's being written. When an answer is about a part of the page, it ends with a button that scrolls there, turns the chat into its bubble and outlines the target with a ring of light. The API key and the assistant's instructions stay on the server; the browser only sends the conversation, and the function checks its size and format.
-- **Project details.** A before/after slider compares the old Ociani website with the one I built. Hovering the other projects shows a real preview: the banking simulator's console output and the microservices layout taken from their configuration.
-- **Liquid ink.** A WebGL fluid simulation runs inside the question box and moves into the chat window when it opens. It follows the mouse and stirs itself every few seconds.
-- **Ink echo background.** A slow, low-resolution noise field in the same ink colors, only at the edges of the screen. It is enlarged on the GPU with bicubic filtering and dithered, so the dark gradients don't show color banding.
-- **Liquid glass.** Buttons and the navigation dock refract what's behind them using an SVG displacement filter (Chromium browsers; others get a plain blur).
-- **Four themes** (Escuro, Ardósia, Ameixa, Névoa) with a smooth color transition. The choice is saved for the next visit.
-- **Portuguese / English** switch for all text, including the resume, which opens in an in-page viewer on desktop.
+- **A capybara from Blumenau.** She walks along the top bar, blinks, flicks an ear and eats the grass that grows there. Click her to play *Capivara do Itajaí*, a small pixel-art runner: jump over rocks and logs, eat grass for points. The best score is saved in the browser.
+- **Tile mosaic.** A column of coloured tiles down the left margin, each with a shape or a programming symbol, and an orange ball beside the name.
+- **Menu that arrives on a wave.** The menu floats at the bottom of the screen. When the page opens, a wave of the same tiles crosses it and reveals it. A small UFO rides the line above the menu and shows how far you have read through each section.
+- **Squares that follow the mouse.** Small squares with symbols light up where the mouse passes: full colour in the open space, faded inside the content boxes so the text stays readable.
+- **AI assistant.** Visitors can ask about my experience in a chat window that floats over the page. Answers come from the Gemini API through a Vercel serverless function (`api/chat.js`) and are streamed. The API key and the assistant's instructions stay on the server.
+- **Before and after.** A slider compares the old Ociani Transportadora website with the one I built.
+- **Résumé viewer.** On computers the résumé opens over the page. On phones the PDF opens in a new tab.
+- **Portuguese / English** switch for every text, the assistant and the game included.
 
 No framework and no build step: plain HTML, CSS and JavaScript.
 
 ## Structure
 
 ```
-index.html        page content
-css/style.css     all styles
-js/fluid.js       WebGL fluid simulation (question box and chat)
-js/main.js        chat, themes, language, resume viewer, dock, liquid glass, background
-api/chat.js       serverless function that talks to Gemini
-404.html          "page not found", in the visitor's theme and language
-images/           resume PDFs and images
+index.html            the site
+css/alt.css           its styles
+js/alt.js             mosaic, menu wave, mouse squares, capybara, assistant, language, résumé viewer
+js/capy-game.js       the capybara game, loaded only when you click her
+api/chat.js           serverless function that talks to Gemini (api/_gemini.js is shared)
+api/message.js        sends a message left in the chat to my e-mail (Resend)
+api/translate.js      translates the page into other languages on request
+tema_alternativo.html the previous design, kept at /tema_alternativo (css/style.css, js/main.js, js/fluid.js)
+404.html              "page not found"
+images/               résumé PDFs, project images and logos
+tests/chat-evals.mjs  automatic checks of the assistant's answers
 ```
 
 ## Running locally
 
-Opening `index.html` in a browser shows the whole site. The assistant needs the serverless function:
+Any static server shows the whole site, for example:
+
+```bash
+python -m http.server 5588     # then open http://localhost:5588
+```
+
+The assistant needs the serverless functions:
 
 ```bash
 npm i -g vercel
@@ -42,13 +53,13 @@ vercel dev          # needs GEMINI_API_KEY in the environment or in .env.local
 
 ## Testing the assistant
 
-`tests/chat-evals.mjs` sends a set of tricky questions to the assistant (off-topic requests, prompt-injection attempts, translations, English, actions like scrolling or changing the theme) and checks each answer automatically. Run it after changing the prompt:
+`tests/chat-evals.mjs` sends a set of tricky questions to the assistant (off-topic requests, prompt-injection attempts, English, actions like scrolling to a section) and checks each answer automatically. Run it after changing the prompt:
 
 ```bash
-node tests/chat-evals.mjs                     # the live site
+node tests/chat-evals.mjs                         # the live site
 node tests/chat-evals.mjs http://localhost:3000   # vercel dev
 ```
 
 ## Credits
 
-The fluid simulation in `js/fluid.js` is adapted from [WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation) by Pavel Dobryakov, MIT License. The full license notice is at the top of that file.
+The fluid simulation in `js/fluid.js` (used by the previous design) is adapted from [WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation) by Pavel Dobryakov, MIT License. The full license notice is at the top of that file.
