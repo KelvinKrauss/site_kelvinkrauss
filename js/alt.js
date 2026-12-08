@@ -144,14 +144,15 @@
      - a 20 px grid on the page; a new square when the mouse enters another cell. The squares belong to the page,
        so when you scroll they move with it;
      - at most 10 at once, each lit for 0.1–0.4 s, then it shrinks away;
-     - full, strong color on empty space; behind text, a light version without the symbol, so reading isn't disturbed;
+     - inside the big boxes (the intro and each section) always a light version without the symbol, so the content
+       stays calm; full, strong color only outside them;
      - not over the tile mosaic on the left. Solid things (buttons, images, the terminal) simply cover them.
      One canvas behind the content, drawn only while some square is lit. Mouse only, off with "reduce motion". */
   (function symbolTrail() {
     const cv = $('#trail'), ctx = cv.getContext('2d');
     if (!ctx || calm.matches || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     const SIZE = 20, MAX = 10, FADE = 260; // FADE: how long it takes to shrink away
-    const SOFT = .32;                       // how strong a square is behind text
+    const SOFT = .32;                       // how strong a square is inside the big boxes
     const COLORS = ['#9b5cff', '#ff2e74', '#ff6a00', '#4b3bff', '#1fd65f', '#ffc400'];
     const DARK_TEXT = new Set(['#1fd65f', '#ffc400']); // the light colors get dark text, the strong ones white
     const SYMBOLS = ['-', '/', ')', '.', '+', '=', '>', '<', '*', '&', '('];
@@ -161,24 +162,8 @@
       dpr = Math.min(devicePixelRatio || 1, 2);
       cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     }
-    // Where the text really is: the box of each line of words (not the whole paragraph or list row), in page
-    // coordinates. Measured again only after something in the content changes.
-    const main = document.querySelector('main') || document.body;
-    let text = [], dirty = true;
-    const markDirty = () => { dirty = true; };
-    function measure() {
-      dirty = false; text = [];
-      const range = document.createRange(), walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-        if (!n.nodeValue.trim()) continue;
-        range.selectNodeContents(n);
-        for (const r of range.getClientRects()) if (r.width && r.height) text.push([r.left + scrollX - 3, r.top + scrollY - 3, r.right + scrollX + 3, r.bottom + scrollY + 3]);
-      }
-    }
-    new MutationObserver(markDirty).observe(main, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
-    if ('ResizeObserver' in window) new ResizeObserver(markDirty).observe(document.body);
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', markDirty);
-    const onText = (x, y) => { if (dirty) measure(); return text.some(([l, t, r, b]) => x < r && x + SIZE > l && y < b && y + SIZE > t); };
+    // the big boxes: inside them the squares are light and have no symbol
+    const BOXES = '.hero2, .sec';
     const mosaicW = () => { const m = $('#mosaic'); return m ? m.offsetWidth : 0; };
     function draw(now) {
       raf = 0;
@@ -208,7 +193,7 @@
       const t = e.target;
       if (!t || !t.closest || !t.closest('main') || t.closest('#ai-float') || e.clientX < mosaicW()) return;
       if (live.length >= MAX) live.shift();               // the oldest gives its place
-      live.push({ x, y, born: performance.now(), life: 100 + 300 * Math.random(), soft: onText(x, y),
+      live.push({ x, y, born: performance.now(), life: 100 + 300 * Math.random(), soft: !!t.closest(BOXES),
         color: COLORS[(Math.random() * COLORS.length) | 0], text: Math.random() < .3 ? '' : SYMBOLS[(Math.random() * SYMBOLS.length) | 0] });
       if (!raf) raf = requestAnimationFrame(draw);
     }, { passive: true });

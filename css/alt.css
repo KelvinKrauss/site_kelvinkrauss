@@ -331,7 +331,7 @@ a.crow:hover .ck .ico { color: #fff; }
 a.crow:hover { background: var(--green); color: #fff; }
 a.crow:hover .ck, a.crow:hover .arrow { color: #fff; }
 .ck { font: 400 .86rem var(--mono); color: var(--muted); }
-.cv { font-size: 1.15rem; font-weight: 500; overflow-wrap: anywhere; }
+.cv { font-size: 1.15rem; font-weight: 500; overflow-wrap: break-word; }
 .arrow { font-size: 1.2rem; color: var(--muted); transition: transform .2s; }
 a.crow:hover .arrow { transform: translate(3px, -3px); }
 
@@ -599,6 +599,8 @@ body.mosaic-pad { padding-left: var(--pad, 0px); }
   background: rgba(238, 241, 239, .72); text-align: center; font: 500 clamp(.85rem, 2.2vw, 1rem)/1.5 var(--display); }
 .game-msg[hidden] { display: none; }
 @media (max-width: 520px) { .game-score { font-size: .75rem; } .game-head strong { font-size: .95rem; } }
+/* phones: the play area is too short for the instructions, so they go under it instead of on top of the capybara */
+@media (max-width: 620px) { .game-msg { position: static; padding: 14px 16px 18px; background: none; } }
 
 /* ══ Menu v3: a dark pill floating at the bottom of the screen (instead of the row of cells under the black bar) ══
    Same links, buttons and UFO; on arrival a wave of the mosaic's tiles crosses it once (js/alt.js, navWave).
