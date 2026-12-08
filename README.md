@@ -5,7 +5,7 @@ My portfolio: who I am, the sites I build and how to reach me, in Portuguese and
 
 **Live:** [kelvinkrauss.me](https://www.kelvinkrauss.me/)
 
-![The portfolio's first screen: the tile mosaic on the left, the green top bar with the clock and the capybara, the intro box and the floating menu at the bottom](docs/screenshot.jpg)
+![The portfolio's first screen: the tile mosaic on the left, the green top bar with the clock and the capybara, the intro box and the floating menu at the bottom](docs/site-2026-12.jpg)
 
 ## What's inside
 
