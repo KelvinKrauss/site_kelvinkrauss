@@ -265,7 +265,7 @@
      - só acontece sozinho o que mexe na própria página: tema, idioma, abrir o currículo, o formulário de recado. */
   const CONTACT = {
     email: 'kelvin.krauss.br@gmail.com', wa: '5547999104771',
-    linkedin: 'https://www.linkedin.com/in/kelvin-krauss-04b7622b8/', github: 'https://github.com/KelvinKrauss',
+    linkedin: 'https://www.linkedin.com/in/kelvin-krauss/', github: 'https://github.com/KelvinKrauss',
   };
   const REPOS = {
     banco: 'https://github.com/KelvinKrauss/Aplicativo-de-Controle-de-Transacoes-Financeiras-com-Java',

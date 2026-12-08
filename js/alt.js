@@ -404,7 +404,7 @@
   /* ── Assistant as a terminal ──
      The same rules as the main site: the AI can end an answer with marks like [[ociani]] or [[rolar:fim]];
      only the marks on these lists do anything, and every link is built here, never taken from the AI. */
-  const CONTACT = { email: 'kelvin.krauss.br@gmail.com', wa: '5547999104771', linkedin: 'https://www.linkedin.com/in/kelvin-krauss-04b7622b8/', github: 'https://github.com/KelvinKrauss' };
+  const CONTACT = { email: 'kelvin.krauss.br@gmail.com', wa: '5547999104771', linkedin: 'https://www.linkedin.com/in/kelvin-krauss/', github: 'https://github.com/KelvinKrauss' };
   const REPOS = {
     banco: 'https://github.com/KelvinKrauss/Aplicativo-de-Controle-de-Transacoes-Financeiras-com-Java',
     catalogo: 'https://github.com/KelvinKrauss/Catalogo-e-Simulacao-de-pedido-persistente-em-h2database',
